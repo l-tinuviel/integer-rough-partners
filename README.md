@@ -1,6 +1,7 @@
 # Unconditional Rough Partners Beyond $0.3000$ for Moving Even Shifts, Binary Multiplicative-Order Parity Balance, and Structural Obstructions over $\mathbb{Z}$
 
 [![Verify Lean 4 & Python Certificates](https://github.com/l-tinuviel/integer-rough-partners/actions/workflows/verify.yml/badge.svg)](https://github.com/l-tinuviel/integer-rough-partners/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24860222.svg)](https://doi.org/10.5281/zenodo.24860222)
 
 > **Transparency & AI-Assistance Disclosure:** This repository contains an AI-assisted mathematical research draft orchestrated by `l-tinuviel` (outside professional academic mathematics), with sieve optimization searches, bundled arithmetic certificates, automated hostile-referee auditing, LaTeX typesetting, Python verification, and Lean 4 formalization generated using large-language-model agents.
 >
