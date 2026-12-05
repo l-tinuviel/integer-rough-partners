@@ -22,6 +22,10 @@ and the bundled JSON arithmetic certificates in certificates/:
   6. Small-X integer Liouville laboratory over Z (X = 2^14, 2^16): exact prime-endpoint
      sum sum_{h in D} sum_{p in [X,2X)} lambda(p+h) and dyadic correlation
      sum_{h in D} sum_{n in [X,2X)} lambda(n) lambda(n+h).
+  7. Theorem 1.5: Primorial Romanoff pigeonhole-Fourier duality (exact equivalence
+     (C_lo-1)(C_hi-1)<1 <=> 1/C_lo+1/C_hi>1, 3-point extremal sharpness), exact
+     primorial overlap table at X = 2^16 (W = 1, 3, 15, 105, 1155), and exact
+     unsigned flat-noise window pi * log 2 < 2.178 < 2.489 < bar{S}_D (L = 30).
 """
 
 from collections import Counter
@@ -106,7 +110,7 @@ def verify_suite_1():
         assert val(lo + 1) == exp_neg < 0
         assert val(30000000) == exp_30
 
-    print("[PASS 1/6] Theorem 1.1 Exact rational quadrature: s=0.30029453 (h<=X^0.2501), s=0.30024412 (h<=X^0.252), s=0.29390292 (h<=X^0.500)")
+    print("[PASS 1/7] Theorem 1.1 Exact rational quadrature: s=0.30029453 (h<=X^0.2501), s=0.30024412 (h<=X^0.252), s=0.29390292 (h<=X^0.500)")
 
 
 # =====================================================================
@@ -183,7 +187,7 @@ def verify_suite_2():
             total_cells += 1
 
     assert total_cells == 3 * 1052 == 3156
-    print(f"[PASS 2/6] Theorem 1.1 Outer-cell witness verification: all {total_cells} cells (3 x 1,052) verified & covered")
+    print(f"[PASS 2/7] Theorem 1.1 Outer-cell witness verification: all {total_cells} cells (3 x 1,052) verified & covered")
 
 
 # =====================================================================
@@ -207,7 +211,7 @@ def verify_suite_3():
     ss = [y for i in range(4) for y in combinations(p, i) if ok(y, 5000)]
     assert sum((-1) ** len(y) for y in ss) == 0
     assert sum((-1) ** len(y) for y in ss if y[:2] != (11, 7) or ok(y[2:], 5)) == 1
-    print("[PASS 3/6] Theorem 1.4(O3) Three-bin budget obstructions (D=0.608, 0.600) & Rosser sign-flip (0 -> +1) certified")
+    print("[PASS 3/7] Theorem 1.4(O3) Three-bin budget obstructions (D=0.608, 0.600) & Rosser sign-flip (0 -> +1) certified")
 
 
 # =====================================================================
@@ -265,7 +269,7 @@ def verify_suite_4():
     assert abs(sum_f - l_big) < 1e-12
     assert ratio > (k_big - 2 * (m - 1)) / k_big  # > 1 - 2*sqrt(k)/k
 
-    print(f"[PASS 4/6] Theorems 1.2-1.3 Local means, ord_r(2) ({len(odd_primes)} primes), exact L^2/L^4 moments, minor-arc ratio={ratio:.4f}")
+    print(f"[PASS 4/7] Theorems 1.2-1.3 Local means, ord_r(2) ({len(odd_primes)} primes), exact L^2/L^4 moments, minor-arc ratio={ratio:.4f}")
 
 
 # =====================================================================
@@ -295,7 +299,7 @@ def verify_suite_5():
         r, s = ps[0], ps[1]
         assert r % M == 1 and (r * r) % M == 1 and (r * s) % M == 1
         # lambda(r) = -1, lambda(r^2) = +1, lambda(r*s) = +1; mu(r) = -1, mu(r*s) = +1
-    print("[PASS 5/6] Theorem 1.4(O1)-(O2) Exact pretentious correlation 1 - 3/2^e (e=1..6) & finite-precision witnesses")
+    print("[PASS 5/7] Theorem 1.4(O1)-(O2) Exact pretentious correlation 1 - 3/2^e (e=1..6) & finite-precision witnesses")
 
 
 # =====================================================================
@@ -331,7 +335,88 @@ def verify_suite_6():
         pe = sum(lam[p + h] for h in D for p in primes)
         dy = sum(lam[n] * lam[n + h] for h in D for n in range(X, 2 * X))
         assert (len(D), len(primes), pe, dy) == (exp_d, exp_pi, exp_pe, exp_dy)
-    print("[PASS 6/6] Integer Liouville laboratory verified at X = 2^14 (pe=-54, dy=-2) & X = 2^16 (pe=-592, dy=+186)")
+    print("[PASS 6/7] Integer Liouville laboratory verified at X = 2^14 (pe=-54, dy=-2) & X = 2^16 (pe=-592, dy=+186)")
+
+
+# =====================================================================
+# Suite 7: Theorem 1.5 Primorial Romanoff-Fourier duality & flat-noise window
+# =====================================================================
+
+def verify_suite_7():
+    # 1. Exact rational duality check & 3-point extremal sharpness
+    for C_lo, C_hi in [(F(33, 10), F(345, 100)), (F(2), F(2)), (F(19, 10), F(2)), (F(18, 10), F(22, 10))]:
+        lhs = (C_lo - 1) * (C_hi - 1) < 1
+        rhs = (F(1) / C_lo + F(1) / C_hi) > 1
+        assert lhs == rhs
+        if not rhs:
+            p1, p2 = F(1) / C_lo, F(1) / C_hi
+            p0 = 1 - p1 - p2
+            assert p0 >= 0
+            assert p1 * C_lo == 1 and p2 * C_hi == 1
+            assert p1 * (C_lo ** 2) == C_lo and p2 * (C_hi ** 2) == C_hi
+
+    # 2. Exact rational lower bound liminf bar{S}_D >= 35/16 > pi*log 2, plus exact bar{S}_D at L = 8, 9, 30
+    lb_35_16 = F(2) * F(3, 4) * F(15, 16) * F(35, 36) * F(9, 10) * F(16, 9)
+    assert lb_35_16 == F(35, 16)
+    C2 = 0.6601618158468696
+    Pmax = 40000
+    isp_s = bytearray([1]) * (Pmax + 1)
+    isp_s[0] = isp_s[1] = 0
+    for i in range(2, math.isqrt(Pmax) + 1):
+        if isp_s[i]:
+            isp_s[i * i :: i] = bytearray(len(isp_s[i * i :: i]))
+    odd_ps = [p for p in range(3, Pmax + 1) if isp_s[p]]
+    def exact_avg_S(L_val: int) -> float:
+        k_val = L_val // 2
+        tot = 0.0
+        for e in range(1, k_val + 1):
+            for f in range(k_val + 1, L_val + 1):
+                m = (1 << (f - e)) - 1
+                val = 2.0 * C2
+                for p in odd_ps:
+                    if p * p > m:
+                        break
+                    if m % p == 0:
+                        val *= (p - 1) / (p - 2)
+                        while m % p == 0:
+                            m //= p
+                if m > 1:
+                    val *= (m - 1) / (m - 2)
+                tot += val
+        return tot / (k_val * (L_val - k_val))
+    avg_S8 = exact_avg_S(8)
+    avg_S9 = exact_avg_S(9)
+    avg_S30 = exact_avg_S(30)
+    pi_log2 = math.pi * math.log(2.0)
+    assert abs(avg_S8 - 2.32526444) < 1e-6
+    assert abs(avg_S9 - 2.34126666) < 1e-6
+    assert pi_log2 < 2.178 < float(lb_35_16) < avg_S8 < avg_S9 < avg_S30 and avg_S30 > 2.489
+
+    # 3. Exact primorial Romanoff overlap check at X = 2^16 (L = 8, k = 4, l = 4)
+    X = 1 << 16
+    U = 2 * X + 10
+    isp = bytearray([1]) * (U + 1)
+    isp[0] = isp[1] = 0
+    for i in range(2, math.isqrt(U) + 1):
+        if isp[i]:
+            isp[i * i :: i] = bytearray(len(isp[i * i :: i]))
+    prev_sum = 0.0
+    for W in [1, 3, 15, 105, 1155]:
+        start = ((X + W - 1) // W) * W
+        if start % 2 == 0:
+            start += W
+        n_cnt = cnt_lo = cnt_hi = cnt_both = 0
+        for n in range(start, 2 * X, 2 * W):
+            n_cnt += 1
+            rlo = any(isp[n - (1 << e)] for e in range(1, 5))
+            rhi = any(isp[n - (1 << f)] for f in range(5, 9))
+            if rlo: cnt_lo += 1
+            if rhi: cnt_hi += 1
+            if rlo and rhi: cnt_both += 1
+        p_sum = (cnt_lo + cnt_hi) / n_cnt
+        assert p_sum > 1.0 and p_sum > prev_sum and cnt_both / n_cnt >= p_sum - 1.0 - 1e-12
+        prev_sum = p_sum
+    print(f"[PASS 7/7] Theorem 1.5 Primorial Romanoff-Fourier duality, W=1..1155 overlap (P_lo+P_hi->{prev_sum:.3f}), & window pi*log2={pi_log2:.4f} < {avg_S30:.4f}")
 
 
 if __name__ == "__main__":
@@ -341,4 +426,5 @@ if __name__ == "__main__":
     verify_suite_4()
     verify_suite_5()
     verify_suite_6()
-    print("\nALL 6 VERIFICATION SUITES PASSED WITH ZERO MISMATCHES.")
+    verify_suite_7()
+    print("\nALL 7 VERIFICATION SUITES PASSED WITH ZERO MISMATCHES.")

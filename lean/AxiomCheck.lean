@@ -27,3 +27,9 @@ import IntegerRough
 #print axioms IntegerRough.minor_arc_peak_bound
 #print axioms IntegerRough.pretentious_corr_identity
 #print axioms IntegerRough.finite_precision_congruence
+#print axioms IntegerRough.pigeonhole_fourier_duality_equiv
+#print axioms IntegerRough.duality_parity_knife_edge
+#print axioms IntegerRough.extremal_disjoint_moments
+#print axioms IntegerRough.fluctuation_variance_identity
+#print axioms IntegerRough.white_noise_window_ineq
+#print axioms IntegerRough.duality_benchmark_gaps

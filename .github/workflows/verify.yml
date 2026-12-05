@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run standalone Python verification suite (6 suites + 3,156 cells)
+      - name: Run standalone Python verification suite (7 suites + 3,156 cells)
         run: python3 verify_paper_E.py
 
       - name: Install elan and Lean 4.36.0
