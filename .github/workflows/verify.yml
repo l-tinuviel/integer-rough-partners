@@ -1,0 +1,54 @@
+name: Verify Lean 4 & Python Certificates
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run standalone Python verification suite (6 suites + 3,156 cells)
+        run: python3 verify_paper_E.py
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build Lean 4 library (zero sorry)
+        working-directory: lean
+        run: lake build
+
+      - name: Verify zero custom axioms and zero native_decide
+        working-directory: lean
+        run: |
+          lake env lean AxiomCheck.lean > /tmp/axioms.txt
+          cat /tmp/axioms.txt
+          if grep -q "ofReduceBool" /tmp/axioms.txt; then
+            echo "ERROR: native_decide (Lean.ofReduceBool) detected!"
+            exit 1
+          fi
+          if grep -q "sorryAx" /tmp/axioms.txt; then
+            echo "ERROR: sorryAx detected!"
+            exit 1
+          fi
+
+      - name: Verify zero sorry/admit/axiom tokens in Lean sources
+        working-directory: lean
+        run: |
+          if grep -rnE '\b(sorry|admit|axiom)\b' IntegerRough.lean IntegerRough/; then
+            echo "ERROR: Forbidden sorry/admit/axiom token found!"
+            exit 1
+          fi
+          echo "Verified: zero sorry/admit/axiom tokens across all Lean sources."

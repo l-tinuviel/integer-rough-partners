@@ -1,0 +1,6 @@
+name = "integer-rough"
+version = "0.1.0"
+defaultTargets = ["IntegerRough"]
+
+[[lean_lib]]
+name = "IntegerRough"

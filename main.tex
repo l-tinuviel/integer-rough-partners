@@ -1,0 +1,465 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Ft}{\mathbb{F}_2}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\frakS}{\mathfrak{S}}
+
+\title[{Unconditional Rough Partners Beyond 0.3000 and Binary Obstructions over Z}]{Unconditional Rough Partners Beyond \texorpdfstring{$0.3000$}{0.3000} for Moving Even Shifts, Binary Multiplicative-Order Parity Balance, and Structural Obstructions over \texorpdfstring{$\Z$}{Z}}
+
+\author{l-tinuviel}
+\address{Workflow Orchestrator / Independent Contributor (AI-assisted mathematical draft; see Disclosure in Section~6)}
+\email{3161661537@qq.com}
+
+\subjclass[2020]{Primary 11N36, 11P32; Secondary 11N37, 11L07, 11B30}
+\keywords{Shifted primes, rough numbers, linear sieve, Buchstab iteration, switching principle, binary shifts, Liouville function, parity barrier}
+
+\begin{document}
+
+\begin{abstract}
+We establish three unconditional results and four structural obstructions for shifted primes and binary-difference correlations over the classical integers $\Z$, motivated by the cross-band binary shift family $D = \{2^f - 2^e : 1 \le e \le k < f \le L\}$.
+
+First, combining Lichtman's triply well-factorable distribution estimates for primes in arithmetic progressions ($\kappa = 7/32$,~\cite{Lic23}) and factorized-mesh linear sieve~\cite{Lic21} with a $5$-layer adaptive Buchstab iteration and a $3$-bin switched upper-sieve optimization, we obtain certified lower bounds for the count of primes $p \in [1.1 X, 1.9 X]$ whose shifted partner $p + h$ (for moving positive even shifts $h \le X^\alpha$) has least prime factor $P^-(p + h) > X^s$:
+\[
+  s = \mathbf{0.30029453} \quad (\alpha = 0.2501), \qquad
+  s = \mathbf{0.30024412} \quad (\alpha = 0.252), \qquad
+  s = \mathbf{0.29390292} \quad (\alpha = 0.500),
+\]
+breaking the $s = 0.3000$ threshold for moving shifts past $X^{1/4}$ and surpassing the classical bare Fouvry--Grupp half-level $2/7 \approx 0.285714$~\cite{FG86} across the entire square-root range $h \le X^{1/2}$. All $3 \times 1{,}052 = 3{,}156$ outer exponent cells and exact rational $\operatorname{atanh}$-enclosed quadrature bounds are bundled as machine-verifiable arithmetic certificates.
+
+Second, on the literal cross-band binary shift set $D$ ($|D| = k\ell \sim \frac{1}{16}(\log_2 X)^2$, $\min D \asymp X^{1/4}$), we prove unconditionally via Siegel--Walfisz and the binary multiplicative-order bound $\ord_r(2) \ge \log_2(r + 1)$ that the $y$-smooth truncated Liouville function $\lambda_y(n) := (-1)^{\sum_{r \le y} v_r(n)}$ ($y = \sqrt{\log\log X}$) balances on shifted prime endpoints: $\frac{1}{|D|}\sum_{h \in D}|\pi([X, 2X))^{-1}\sum_{X \le p < 2X} \lambda_y(p + h)| = o(1)$.
+
+Third, we evaluate the exact $L^2$ and $L^4$ moments of the binary exponential sum $S_D(\alpha) = \sum_{h \in D} e(\alpha h)$---namely $\int_0^1 |S_D|^2 = k\ell$ and $\int_0^1 |S_D|^4 = (2k^2 - k)(2\ell^2 - \ell)$---and prove that minor arcs on $\R/\Z$ retain $1 - o(1)$ of both moments as well as a near-maximal peak $\sup_{\alpha \in \mathfrak{m}}|S_D(\alpha)| = (1 - o(1))k\ell$, witnessed by the explicit dyadic near-maximizer $\alpha_* = 2^{-\lfloor\sqrt{k}\rfloor}$. Finally, we formalize four explicit obstructions (pretentious correlation $1 - 3\cdot 2^{-e}$ on $D$, fixed-precision residue sign flips ruling out characteristic-$2$ Berlekamp transfers, three-bin/Rosser sign-flip witnesses, and the rough-factor covariance gap), accompanied by a standalone $26$-theorem zero-\texttt{sorry} Lean~4 library.
+\end{abstract}
+
+\maketitle
+
+\tableofcontents
+
+%======================================================================
+\section{Introduction and Main Results}
+%======================================================================
+
+\subsection{Motivation: moving shifts, rough partners, and the integer parity wall}
+For a positive even integer $h$, the Hardy--Littlewood twin-prime and Goldbach heuristics predict that shifted primes $p + h$ should be prime with asymptotic density $\frakS(h)/\log X$, where the singular series is
+\begin{equation}\label{eq:singular-series}
+  \frakS(h) := 2 C_2 \prod_{\substack{p \mid h \\ p > 2}} \frac{p - 1}{p - 2}, \qquad
+  C_2 := \prod_{p > 2} \left(1 - \frac{1}{(p - 1)^2}\right) \approx 0.6601618\dots
+\end{equation}
+Because of the classical parity barrier in sieve theory, unconditional lower bounds for primes $p \in [1.1 X, 1.9 X]$ whose shifted partner $p + h$ is itself prime remain out of reach over $\Z$---even when averaged over sparse moving-shift sets such as the cross-band binary shift family
+\begin{equation}\label{eq:def-D}
+  D := \bigl\{2^f - 2^e : 1 \le e \le k < f \le L\bigr\}, \qquad
+  L := \Bigl\lfloor \frac{\log_2 X}{2} \Bigr\rfloor,\quad
+  k := \Bigl\lfloor \frac{L}{2} \Bigr\rfloor,\quad
+  \ell := L - k.
+\end{equation}
+Notice that $|D| = k\ell \sim \frac{1}{16}(\log_2 X)^2$, $\min D = 2^{k+1} - 2^k = 2^k \asymp X^{1/4}$, and $\max D < 2^L \le X^{1/2}$.
+
+Two natural unconditional questions arise over $\Z$:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Rough shifted primes for moving even shifts $h \le X^\alpha$:} How large an exponent $s > 0$ can be certified unconditionally so that $P^-(p + h) > X^s$ holds for $\gg \frakS(h) X / (\log X)^2$ primes $p \in [1.1 X, 1.9 X]$, uniformly for moving shifts $h \le X^\alpha$ (in particular, across $\alpha \approx 1/4$ where the narrowest shifts of $D$ live, and across $\alpha = 1/2$ where all of $D$ lives)? In the \emph{bare} Rosser--Iwaniec linear lower sieve~\cite{Iwa80} at level of distribution $\theta$, the lower bound vanishes at $s = \theta / 2$: Bombieri--Vinogradov ($\theta = 1/2$) gives $s < 1/4$, Fouvry--Grupp~\cite{FG86} (establishing level $\theta = 4/7$ for fixed shifts via the switching principle) corresponds to bare half-level $s < 2/7 \approx 0.285714$, and the bare linear sieve requires $\theta > 3/5$ to pass $s = 0.3000$. Using Lichtman's triply well-factorable prime distribution estimates~\cite{Lic23} ($\kappa = 7/32$) coupled with deep adaptive Buchstab iteration and switched upper-sieve bounds, we push past $s = 0.3000$ uniformly for moving shifts up to $h \le X^{0.252}$.
+  \item \emph{What binary structure can---and cannot---prove on $D$:} How far does the exact multiplicative factorization $2^f - 2^e = 2^e(2^{f-e} - 1)$ carry Liouville parity cancellation on prime endpoints $p + h$ ($h \in D$), and what exact analytic, harmonic, and algebraic obstructions lock the full cross-band prime-pair problem behind the integer parity wall (in stark contrast to characteristic-$2$ polynomial rings $\Ft[T]$, where Berlekamp local Artin--Schreier phases and the formal derivative $F'(T) = V(T^2)$ break parity for M\"obius correlations; cf.\ the companion characteristic-$2$ studies)?
+\end{enumerate}
+
+\subsection{Statement of main results}
+
+\begin{theorem}[Unconditional rough partners beyond $0.3000$ for moving even shifts]\label{thm:rough}
+Let $X$ be sufficiently large, and let $h$ be any positive even integer satisfying $h \le X^\alpha$. Write $P^-(n)$ for the least prime factor of an integer $n > 1$. Conditional on the triply well-factorable prime and switched convolution distribution bounds of Lichtman~\cite[Sections~3, 5, and~6]{Lic23} and the factorized-mesh linear sieve~\cite[Sections~4--5]{Lic21} (which hold unconditionally with $\kappa = 7/32$), uniformly in $h$,
+\begin{equation}\label{eq:rough-lower}
+  \#\bigl\{p \in [1.1 X, 1.9 X] : p \text{ prime},\; P^-(p + h) > X^s\bigr\}
+  \;\gg\; \frakS(h)\,\frac{X}{(\log X)^2},
+\end{equation}
+for the following certified pairs $(\alpha, s)$:
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \textup{(Narrow cross-band regime, $\alpha = 0.2501$):} $s = \mathbf{0.30029453} > 0.3000$ (normalized lower-bound margin $+15 \times 10^{-8}$ at $s = 0.30029453$ and $+594{,}230 \times 10^{-8}$ at $s = 0.30000000$);
+  \item \textup{(Quarter-power moving shifts, $\alpha = 0.252$):} $s = \mathbf{0.30024412} > 0.3000$ (margin $+4 \times 10^{-8}$ at $s = 0.30024412$ and $+492{,}704 \times 10^{-8}$ at $s = 0.30000000$);
+  \item \textup{(Full square-root cross-band regime, $\alpha = 0.500$):} $s = \mathbf{0.29390292}$ (margin $+2 \times 10^{-8}$ at $s = 0.29390292$, exceeding the bare $2/7 \approx 0.285714$ half-level by $> 0.00818$).
+\end{enumerate}
+In particular, since $p + h \le 1.9 X + X^{0.252} \le 2X$ for large $X$ while four prime factors exceeding $X^{0.30024}$ would force $p + h > X^{4(0.30024)} = X^{1.20096} > 2X$, every even shift $h \le X^{0.252}$ admits $\gg \frakS(h) X / (\log X)^2$ shifted primes $p + h$ that are $X^{0.30024}$-rough $P_3$-numbers ($\Omega(p + h) \le 3$).
+\end{theorem}
+
+\begin{theorem}[Unconditional small-prime Liouville parity balance on $D$]\label{thm:small-prime-balance}
+Let $D = \{2^f - 2^e : 1 \le e \le k < f \le L\}$ be the cross-band binary shift set~\eqref{eq:def-D}, let $y := \sqrt{\log\log X}$, and define the $y$-smooth truncated Liouville function
+\[
+  \lambda_y(n) := (-1)^{\sum_{r \le y,\, r\text{ prime}} v_r(n)},
+\]
+where $v_r(n)$ denotes the $r$-adic valuation of $n$. Writing $\pi_X := \#\{p \in [X, 2X) : p \text{ prime}\}$, we have unconditionally as $X \to \infty$:
+\begin{equation}\label{eq:small-prime-balance}
+  \frac{1}{|D|}\sum_{h \in D} \left|\frac{1}{\pi_X}\sum_{X \le p < 2X} \lambda_y(p + h)\right|
+  = o(1).
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Exact moments and minor-arc near-maximizer of $S_D$]\label{thm:exp-sum}
+For any positive integers $k, \ell \ge 1$, let $D = \{2^f - 2^e : 1 \le e \le k < f \le k + \ell\}$ ($K := |D| = k\ell$) and define $S_D(\alpha) := \sum_{h \in D} e(\alpha h)$ ($e(t) := e^{2\pi i t}$, $\alpha \in \R/\Z$). Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \textup{(Exact $L^2$ and $L^4$ moments.)} For all $k, \ell \ge 1$,
+  \begin{equation}\label{eq:sd-moments}
+    \int_{\R/\Z} |S_D(\alpha)|^2\,d\alpha = k\ell, \qquad
+    \int_{\R/\Z} |S_D(\alpha)|^4\,d\alpha = (2k^2 - k)(2\ell^2 - \ell).
+  \end{equation}
+  \item \textup{(Minor-arc energy and near-maximal peak.)} Set $L := \lfloor(\log_2 X)/2\rfloor$, $k := \lfloor L/2 \rfloor$, and $\ell := L - k$. For any polylogarithmic major arcs on $\R/\Z$,
+  \[
+    \mathfrak{M} := \bigcup_{1 \le q \le Q_0}\;\bigcup_{\substack{a \bmod q \\ \gcd(a, q) = 1}} \left[\frac{a}{q} - \frac{W_0}{X},\; \frac{a}{q} + \frac{W_0}{X}\right] \pmod 1,
+  \]
+  with $Q_0 = (\log X)^A$, $W_0 = (\log X)^B$ ($A, B > 0$ fixed), the minor arcs $\mathfrak{m} := (\R/\Z) \setminus \mathfrak{M}$ satisfy
+  \begin{equation}\label{eq:minor-peak}
+    \sup_{\alpha \in \mathfrak{m}} |S_D(\alpha)| \ge |S_D(\alpha_*)| \ge \left(1 - \frac{2\lfloor\sqrt{k}\rfloor}{k}\right) K = \bigl(1 - o(1)\bigr) K,
+  \end{equation}
+  witnessed by the explicit dyadic near-maximizer $\alpha_* := 2^{-\lfloor\sqrt{k}\rfloor} \in \mathfrak{m}$ (while $\alpha = 2W_0 / X \in \mathfrak{m}$ yields $|S_D(\alpha)| = K - O(K W_0/\sqrt{X})$), and moreover $\int_{\mathfrak{m}} |S_D(\alpha)|^2\,d\alpha = (1 - o(1))K$ and $\int_{\mathfrak{m}} |S_D(\alpha)|^4\,d\alpha = (1 - o(1))(2k^2 - k)(2\ell^2 - \ell)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Structural parity, transfer, and sieve obstructions over $\Z$]\label{thm:obstructions}
+The following four exact obstructions hold over $\Z$:
+\begin{enumerate}[label=\textup{(O\arabic*)}]
+  \item \textup{(Pretentious $2$-adic obstruction on $D$.)} Let $\chi_4$ be the nonprincipal Dirichlet character modulo $4$, and define the completely multiplicative function $g(n) := (-1)^{v_2(n)} \chi_4(n / 2^{v_2(n)})$. Then for every pair of integers $1 \le e < f$ and $h = 2^f - 2^e$,
+  \begin{equation}\label{eq:pretentious-corr}
+    \lim_{N \to \infty} \frac{1}{N}\sum_{n=1}^N g(n)\,g(n + 2^f - 2^e)
+    = 1 - \frac{3}{2^e},
+  \end{equation}
+  which equals $-1/2$ at $e = 1$ and tends uniformly to $+1$ as $e \to \infty$.
+  \item \textup{(Fixed-precision residue obstruction.)} For every modulus $M \ge 1$ and every positive integer $a \ge 1$ with $\gcd(a, M) = 1$, there exist distinct primes $r, s \equiv 1 \pmod M$ (not dividing $a$) such that $a r \equiv a r^2 \equiv a r s \equiv a \pmod M$, while $\lambda(a r) = -\lambda(a r^2) = -\lambda(a r s)$. Choosing a positive squarefree representative (e.g.\ a prime) in each unit class modulo $M$ likewise gives $\mu(a r) = -\mu(a r s) \ne 0$. Hence no fixed-precision $2$-adic, fixed-modulus CRT, or fixed-conductor character formula can determine $\lambda(n)$ or $\mu(n)$ on any unit class over $\Z$.
+  \item \textup{(Three-bin sieve budget and Rosser sign-flip obstructions.)} In the three-bin well-factorability polytope~\eqref{eq:three-bin} below with $\kappa = 7/32$, explicit finite-length Rosser vectors violate every three-bin assignment at $D = 0.608$ ($\alpha = 0.2501, 0.252$) and $D = 0.600$ ($\alpha = 0.500$). Moreover, at $n = 231 = 3 \cdot 7 \cdot 11$, cutoff $z = 12$, and level $D = 5000$, restricting the Rosser lower support beneath $(11, 7)$ to residual level $5$ flips the alternating inclusion--exclusion sum from $0$ to $+1 > \ind_{P^-(231) \ge 12} = 0$, violating pointwise lower-sieve validity.
+  \item \textup{(Exact rough-factor covariance gap.)} On uniform pairs $(h, p) \in D \times (\mathcal{P} \cap [X, 2X))$, set $A(h, p) := \lambda_y(p + h)$ and $B(h, p) := (-1)^{\Omega_{>y}(p + h)}$. Since $\lambda(p + h) = A B$ and Theorem~\ref{thm:small-prime-balance} gives $\E[A] = o(1)$, we have
+  \[
+    \frac{1}{|D|\pi_X}\sum_{h \in D}\sum_{X \le p < 2X} \lambda(p + h)
+    = \E[A B] = \Cov(A, B) + o(1),
+  \]
+  so cancellation of the prime-shifted Liouville sum is governed precisely by the joint covariance $\Cov(A, B)$ (even balanced marginals $\E[B] = o(1)$ would not suffice, as illustrated by $B = A$).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Outline of the paper}
+Section~\ref{sec:rough} states the three-bin well-factorability criterion, derives the signed Buchstab recursion and switched upper-sieve cost, and documents the exact rational $\operatorname{atanh}$-enclosed arithmetic certificates behind Theorem~\ref{thm:rough}. Section~\ref{sec:small-prime} proves Theorem~\ref{thm:small-prime-balance} via Siegel--Walfisz and binary multiplicative orders. Section~\ref{sec:exp-sum} proves Theorem~\ref{thm:exp-sum}. Section~\ref{sec:obstructions} proves Theorem~\ref{thm:obstructions} and presents exact small-$X$ integer Liouville computations at $X = 2^{14}, \dots, 2^{20}$. Section~\ref{sec:verification} documents our bundled arithmetic certificates, standalone $26$-theorem Lean~4 library, Python verification suite, and AI-assistance disclosure.
+
+%======================================================================
+\section{Unconditional Rough Partners Beyond \texorpdfstring{$0.3000$}{0.3000}: Proof Architecture for Theorem~\ref{thm:rough}}\label{sec:rough}
+%======================================================================
+
+\subsection{Imported analytic distribution estimates and the three-bin criterion}
+Let $X$ be sufficiently large, $h$ a positive even integer with $h \le X^\alpha$ ($\alpha \in \{0.2501, 0.252, 0.500\}$), and consider the sifted sequence
+\[
+  \mathcal{A} := \bigl\{p + h : p \in [1.1 X, 1.9 X] \text{ prime}\bigr\},
+\]
+whose ambient size is $Y := \pi([1.1 X, 1.9 X]) = (1 + o(1))\frac{0.8 X}{\log X}$ and whose multiplicative local density at primes $q \nmid 2h$ is $g(q) = 1/(q - 1)$ (with $g(q) = 0$ for $q \mid 2h$, so Mertens' product satisfies $V(X^s) := \prod_{q < X^s}(1 - g(q)) = (1 + o(1))\frakS(h)\frac{e^{-\gamma_E}}{s\log X}$ uniformly in $h$).
+
+Our analytic inputs are Lichtman's triply well-factorable prime and convolution distribution estimates~\cite[Sections~3, 5, and~6]{Lic23} (with spectral exceptional parameter $\kappa = 7/32$, unconditional without GRH or Selberg's eigenvalue conjecture) and Lichtman's factorized-mesh linear sieve~\cite[Sections~4--5]{Lic21}. Specifically, for a modulus factorization $q = q_1 q_2 q_3$ ($\gcd(q, 2h) = 1$) with $q_i \le X^{x_i}$ and a short convolution variable of scale $N \le X^n$ (with $n \le 1/3$ for direct terms, and separated Siegel--Walfisz coefficient sequences supported on fixed fine prime-size/Heath-Brown boxes), the weighted discrepancy in residue class $-h \bmod q$ achieves arbitrary logarithmic savings $O_A(X/(\log X)^A)$ uniformly in $h \le X^\alpha$ whenever the logarithmic exponents $(x_1, x_2, x_3)$ and $n$ satisfy the \emph{three-bin inequalities} with strict positive slack $\delta > 0$:
+\begin{equation}\label{eq:three-bin}
+  x_1 \le n, \qquad
+  2n + x_2 + 2 x_3 \le 1, \qquad
+  n + x_1 + 5 x_2 + 2 x_3 + \max\!\bigl(\alpha \kappa,\; 2\kappa(n + x_3 - x_2)\bigr) \le 2,
+\end{equation}
+where $\kappa = 7/32$ (here the term $\alpha\kappa$ tracks the shift-size loss $h \le X^\alpha$ in the Kloosterman spectral bound, and $2\kappa(n + x_3 - x_2)$ tracks the unbalanced Kloosterman modulus contribution).
+
+To guarantee that the sieve weights separate cleanly into three-bin convolutions:
+\begin{itemize}[leftmargin=2em]
+  \item First, following~\cite[Sections~4--5]{Lic21}, we fix a sufficiently fine logarithmic prime-size mesh of width $\eta \ll \delta$ and partition the Rosser--Iwaniec sieve support into finitely many fixed prime-size boxes (discarding overlapping boundary boxes at relative main-term cost $O(\eta)$). Because the factor-size box is fixed \emph{before} applying the distribution estimate, any assignment of factor indices to the three bins depends solely on the fixed box, so the resulting convolution weights factorize cleanly into separated sequences on each box.
+  \item For each fixed box, marked prime factors are assigned to the three bins in all admissible ways, projecting~\eqref{eq:three-bin} to a target interval for one distinguished bin while keeping capacity in the other two bins; consecutive peeling of the largest remaining prime factors enters the target interval without overshooting whenever the interval width exceeds the next prime exponent (and whenever the available remaining load in the box stops short of the interval, the residual factors fall inside the two-factor well-factorable support at the residual level, with the small-prime tail handled via the fundamental lemma as in~\cite[Section~5]{Lic21}).
+  \item On \emph{switched} terms for a first prime $p_1 \in [X^t, X^{t + \Delta}]$ ($t \ge 0.25$), we switch variables to $p = p_1 m - h$ (sifting $p$ as prime over $m \in [1.1 X/p_1, 1.9 X/p_1]$ with $P^-(m) \ge p_1$). Here the short convolution factor is $p_1$ (a prime ranging over a fixed fine interval, satisfying Siegel--Walfisz unconditionally), while the $X^t$-rough cofactor $m$ decomposes into boundedly many prime factors (at most $\lfloor (1 - t)/t \rfloor \le 3$ for $t \ge 0.25$) whose separated prime-size boxes again satisfy Siegel--Walfisz by summing over a prime variable. Applying the linear upper sieve to $p = p_1 m - h$ at certified switched level $v_{\mathrm{sw}}(t)$ (stored in \texttt{certificates/switched.json}, reaching $v_{\mathrm{sw}} \ge 0.6012$ for $\alpha \le 0.252$ and $v_{\mathrm{sw}} \ge 0.5941$ for $\alpha = 0.500$) yields an upper density bound $\frac{2\omega((1 - t)/t)}{v_{\mathrm{sw}}(t)(1 - t)}$ per $dt/t$ (where $\omega$ is the Buchstab function, $\omega(u) = 1/u$ on $[1, 2]$), further tightened on triple-prime regions $p_1 m = p_1 p_2 p_3$ ($t \le y \le (1 - t)/2$, with $p_2 \approx X^y$, $p_3 \approx X^{1 - t - y}$) by choosing the best switched level $\max\{v_{\mathrm{sw}}(t), v_{\mathrm{sw}}(y), v_{\mathrm{sw}}(1 - t - y)\}$ on each disjoint $(y, 1 - t - y)$ sub-slab.
+\end{itemize}
+
+\subsection{Signed Buchstab recursion and normalized lower bound}
+Let $f_*(u) := e^{-\gamma_E} f(u)$ and $F_*(u) := e^{-\gamma_E} F(u)$ be the normalized linear-sieve lower and upper functions ($f_*(u) = \frac{2}{u}\log(u - 1)$ on $[2, 4]$ and $F_*(u) = \frac{2}{u}$ on $(0, 3]$), and write
+\[
+  H_-(R, z) := \frac{f_*(R/z)}{z}, \qquad H_+(R, z) := \frac{F_*(R/z)}{z}.
+\]
+Normalize the sifted prime count $S(\mathcal{A}, X^s) := \#\{p \in [1.1 X, 1.9 X] : p \text{ prime},\; P^-(p + h) > X^s\}$ by the ambient density $Y V(X^s) e^{\gamma_E} s = (1 + o(1))\frac{0.8\,\frakS(h)\,X}{(\log X)^2}$, and define
+\[
+  \mathcal{L}(s) := \liminf_{X \to \infty} \inf_{\substack{2 \mid h \\ 0 < h \le X^\alpha}}
+                    \frac{(\log X)^2}{0.8\,\frakS(h)\,X}\,S(\mathcal{A}, X^s).
+\]
+In this normalization, a bare linear lower sieve at level $R_0$ gives $\mathcal{L}(s) \ge H_-(R_0, s)$. Fix the reference level $R_0 := 0.610$.
+
+In an exact Buchstab expansion of depth $d$, the depth-$d$ suffix enters with sign $(-1)^d$:
+\begin{itemize}[leftmargin=2em]
+  \item At an \emph{even}-depth retained prefix of a lower tree, the suffix enters with a \emph{positive} sign; substituting a certified lower sieve at residual level $R' \le R$ ($R' \ge 2z$, or the trivial $0$ lower bound) weakens the lower bound by $-\Delta_-(R, R'; z)$, where
+  \[
+    \Delta_-(R, R'; z) := H_-(R, z) - H_-(R', z) = \frac{f_*(R/z) - f_*(R'/z)}{z} \ge 0.
+  \]
+  \item At an \emph{odd}-depth retained prefix of an upper tree, the suffix enters with a \emph{negative} sign; substituting a certified lower sieve at residual level $R' \le R$ yields a valid upper bound on the upper tree while \emph{increasing} that upper bound by $+\Delta_-(R, R'; z)$. When the entire upper tree is itself subtracted at an outer first-prime node of the main lower tree, this extra $+\Delta_-$ likewise weakens the main lower bound by $-\Delta_-$.
+\end{itemize}
+Preserving exact Rosser sign parity at every stopped branch (disjoint first-changed prefixes incur their change once; nested changes are measured relative to the parent level), let $\mathrm{init}$ be a certified upper bound on the cumulative signed loss relative to $R_0 = 0.610$ over $t \in (0, 0.04]$, and let $e(t)$ be a piecewise-constant upper bound on the first-prime signed error density on each outer cell $[t_i, t_{i+1}]$ ($t_i := 0.04 + 0.00025\,i$, nodes $0 \le i \le 1{,}052$, cells $0 \le i < 1{,}052$, spanning $[0.04, 0.303]$), obtained as the minimum of (a)~the direct $5$-layer adaptive Buchstab witness on $[t_i, t_{i+1}]$ and (b)~for $t_i \ge 0.25$, the switched upper-sieve excess over the reference model $H_+(R_0 - t, t) = \frac{2}{R_0 - t}$ (both majorizing the exact first-prime subtraction loss on $[t_i, t_{i+1}]$). By Buchstab's identity, for every target $s \in [0.04, 0.303]$ with $t_m \le s < t_{m+1}$,
+\begin{equation}\label{eq:buchstab-integral}
+  \mathcal{L}(s) \;\ge\; H_-(R_0, s) - \mathrm{init}
+  - \sum_{i=0}^{m-1} e_i \log\!\left(\frac{t_{i+1}}{t_i}\right)
+  - e_m \log\!\left(\frac{s}{t_m}\right) + G_{\mathrm{root}},
+\end{equation}
+where $G_{\mathrm{root}} := \max\bigl(\{0\} \cup \bigl\{H_-(d, b) - \mathrm{pen}(d, b) - \bigl(H_-(R_0, b) - \mathrm{init} - \int_{0.04}^b e(t)\frac{dt}{t}\bigr)\bigr\}\bigr) \ge 0$ accounts for optionally replacing the entire tree above an intermediate root cutoff $b \in \{0.16, 0.18, 0.20, 0.22, 0.23, 0.24, 0.25\}$ by a direct root bound at level $d$ (which discards all adaptive debits below $b$ with zero double-counting; in all three regimes of Table~\ref{tab:rough-certs}, the competing root differences are strictly negative, so $G_{\mathrm{root}} = 0$ identically).
+
+\subsection{Exact rational \texorpdfstring{$\operatorname{atanh}$}{atanh}-enclosed arithmetic certification}
+Separating the analytic distribution inputs~\cite{Lic21, Lic23} from the numerical quadrature, we certify~\eqref{eq:buchstab-integral} over $\Q$ without floating-point arithmetic. For any rational $v \ge 1$, setting $r := (v - 1)/(v + 1) \in [0, 1)$,
+\begin{equation}\label{eq:atanh-enclosure}
+  2\sum_{k=0}^{j-1} \frac{r^{2k+1}}{2k+1}
+  \;\le\; \log v
+  \;\le\; 2\sum_{k=0}^{j-1} \frac{r^{2k+1}}{2k+1} + \frac{2\,r^{2j+1}}{(2j+1)(1 - r^2)},
+\end{equation}
+taking $j = 3$ on each cell ratio $t_{i+1}/t_i$ and partial last cell $s/t_m$ (enclosure width $< 10^{-17}$), and $j = 35$ for $H_-(R_0, s) = \frac{2}{R_0}\log(R_0/s - 1)$. All quantities are scaled by $P = 10^8$: $H_-(R_0, s)$ is rounded strictly \emph{down} ($\lfloor \cdot \rfloor$), every cell charge $e_i \log_{\pm}(\min\{t_{i+1}, s\}/t_i)$ is rounded strictly \emph{up} ($\lceil \cdot \rceil$, using the upper $\log$ bound when $e_i \ge 0$ and the lower $\log$ bound when $e_i < 0$), and $H_-(R_0, b)$ in the root comparison is rounded strictly \emph{up} (ensuring $G_{\mathrm{root}}$ is conservatively lower-bounded).
+
+Running \texttt{verify\_paper\_E.py} (Suites~1 and~2) verifies that every one of the $3 \times 1{,}052 = 3{,}156$ outer cells in \texttt{certificates/layers.json} is covered by an explicit witness in \texttt{certificates/proof\_cells.json} or the switched table \texttt{certificates/switched.json} (and optional deep Node.js scripts \texttt{verify\_switch.cjs} and \texttt{verify\_witnesses.cjs} replay the upstream box/support arithmetic from \texttt{engines\_exact.json}). The resulting exact lower-bound margins appear in Table~\ref{tab:rough-certs}.
+
+\begin{table}[ht]
+\centering
+\caption{Certified unconditional roughness exponents $s$ for moving even shifts $h \le X^\alpha$ (normalized lower-bound margins scaled by $10^8$ in exact rational $\operatorname{atanh}$-enclosed arithmetic; $G_{\mathrm{root}} = 0$ in all three rows).}
+\label{tab:rough-certs}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Shift regime $h \le X^\alpha$ & Certified $s$ & Margin at $s$ & Margin at $s + 10^{-8}$ & Margin at $s = 0.3000$ \\
+\midrule
+$\alpha = 0.2501$ (narrow binary) & $\mathbf{0.30029453}$ & $+15$ & $-5$ & $+594{,}230$ \\
+$\alpha = 0.2520$ (quarter-power) & $\mathbf{0.30024412}$ & $+4$ & $-16$ & $+492{,}704$ \\
+$\alpha = 0.5000$ (full $\sqrt{X}$) & $\mathbf{0.29390292}$ & $+2$ & $-19$ & $-12{,}801{,}679$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Since $\mathcal{L}(s) > 0$ implies $S(\mathcal{A}, X^s) \gg \frakS(h) X / (\log X)^2$ uniformly in $h \le X^\alpha$, this establishes Theorem~\ref{thm:rough}. \qed
+
+%======================================================================
+\section{Small-Prime Liouville Parity Balance on \texorpdfstring{$D$}{D}: Proof of Theorem~\ref{thm:small-prime-balance}}\label{sec:small-prime}
+%======================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:small-prime-balance}]
+Set $y := \sqrt{\log\log X}$ and $J := \lfloor (\log\log X)^{1/4} \rfloor$. Define the truncated $y$-smooth Liouville function
+\[
+  \lambda_{y, J}(n) := \prod_{r \le y} (-1)^{\min(v_r(n),\, J)},
+\]
+where $r$ runs over primes $\le y$. For every prime $p \in [X, 2X)$ and every even shift $h \in D$, $p + h$ is odd, so $v_2(p + h) = 0$ and the local factor at $r = 2$ is identically $1$. Moreover, $\lambda_{y, J}(p + h)$ differs from $\lambda_y(p + h)$ only when $r^{J+1} \mid (p + h)$ for some odd prime $r \le y$. Since $r^{J+1} \le y^{J+1} = \exp(O((\log\log X)^{1/4}\log\log\log X))$ lies well inside the Siegel--Walfisz range, the proportion of primes $p \in [X, 2X)$ with $r^{J+1} \mid (p + h)$ is $O(r^{-J})$ when $r \nmid h$ and $0$ when $r \mid h$ (for $X > y$). Summing over odd primes $r \le y$ gives a uniform truncation error
+\[
+  \frac{1}{\pi_X}\sum_{X \le p < 2X} \bigl|\lambda_y(p + h) - \lambda_{y, J}(p + h)\bigr|
+  \ll \sum_{3 \le r \le y} r^{-J} \ll 3^{-J} = o(1).
+\]
+
+Now let $M := \prod_{3 \le r \le y} r^J$. By the prime number theorem, $\log M = J \sum_{3 \le r \le y} \log r \ll J y = O((\log\log X)^{3/4})$, so $M = \exp(O((\log\log X)^{3/4}))$ lies inside the Siegel--Walfisz range $M \le (\log X)^A$ for every $A > 0$. Because $\lambda_{y, J}(p + h)$ depends only on $p \bmod M$, splitting $p \in [X, 2X)$ into unit residue classes modulo $M$ and applying Siegel--Walfisz yields, uniformly in $h \in D$,
+\[
+  \frac{1}{\pi_X}\sum_{X \le p < 2X} \lambda_{y, J}(p + h)
+  = \prod_{3 \le r \le y} \mu_{r, J}(h) + O\!\left(\exp\bigl(-c\sqrt{\log X}\bigr)\right),
+\]
+where $\mu_{r, J}(h)$ is the exact average of $(-1)^{\min(v_r(a + h), J)}$ over $a \in (\Z / r^J \Z)^\times$.
+
+We compute $\mu_{r, J}(h)$ explicitly for each odd prime $r \le y$:
+\begin{itemize}[leftmargin=2em]
+  \item If $r \mid h$, then $\gcd(a, r) = 1 \implies \gcd(a + h, r) = 1$, so $v_r(a + h) = 0$ identically and $\mu_{r, J}(h) = 1$.
+  \item If $r \nmid h$, then as $a$ ranges uniformly over the $(r - 1)r^{J-1}$ units modulo $r^J$, the shifted value $a + h$ omits precisely the class $h \bmod r$ (which has $v_r = 0$). For each $1 \le j \le J - 1$, there are exactly $(r - 1)r^{J - 1 - j}$ classes with $v_r(a + h) = j$, $1$ class has $v_r(a + h) \ge J$, and the remaining $(r - 2)r^{J-1}$ classes have $v_r(a + h) = 0$. Therefore,
+  \begin{align*}
+    \mu_{r, J}(h)
+    &= \frac{r - 2}{r - 1} + \sum_{j=1}^{J-1} (-1)^j \frac{1}{r^j} + \frac{(-1)^J}{(r - 1)r^{J-1}} \\
+    &= 1 - \frac{1}{r - 1} - \frac{1}{r + 1}\bigl(1 - (-r)^{-(J-1)}\bigr) + \frac{(-1)^J}{(r - 1)r^{J-1}} \\
+    &= 1 - \frac{2r}{r^2 - 1} + O\!\left(\frac{1}{(r - 1)r^{J-1}}\right).
+  \end{align*}
+\end{itemize}
+Since $0 < 1 - \frac{2r}{r^2 - 1} \le \exp\bigl(-\frac{2}{r}\bigr)$ for every odd prime $r \ge 3$ (and $\mu_{r, J}(h) \in (0, 1]$ for all $J \ge 2$), the product satisfies
+\begin{equation}\label{eq:prod-decay}
+  0 \le \prod_{3 \le r \le y} \mu_{r, J}(h)
+  \ll \exp\!\left(-2 \sum_{\substack{3 \le r \le y \\ r \nmid h}} \frac{1}{r}\right)
+  = \exp\!\left(-2\sum_{3 \le r \le y} \frac{1}{r} + 2\sum_{\substack{3 \le r \le y \\ r \mid h}} \frac{1}{r}\right).
+\end{equation}
+
+Finally, we bound the average over $h = 2^f - 2^e \in D$ of the exceptional prime sum using binary multiplicative orders. For any odd prime $r$, $r \mid (2^f - 2^e) \iff 2^{f - e} \equiv 1 \pmod r \iff \ord_r(2) \mid (f - e)$. Fixing any $e \in [1, k]$, as $f$ ranges over the $\ell$ consecutive integers in $(k, L]$, at most $\lfloor \ell / \ord_r(2) \rfloor + 1$ values satisfy $\ord_r(2) \mid (f - e)$, so
+\[
+  \Prb_{h \in D}(r \mid h) \le \frac{1}{\ord_r(2)} + \frac{1}{\ell}.
+\]
+Because $r \mid (2^{\ord_r(2)} - 1)$ with $\ord_r(2) \ge 1$ forces $2^{\ord_r(2)} \ge r + 1$, we have $\ord_r(2) \ge \log_2(r + 1)$. Consequently,
+\[
+  \E_{h \in D} \sum_{\substack{3 \le r \le y \\ r \mid h}} \frac{1}{r}
+  \le \sum_{3 \le r \le y} \frac{1}{r}\left(\frac{1}{\log_2(r + 1)} + \frac{1}{\ell}\right)
+  \ll \sum_{r \ge 3} \frac{1}{r\log r} + \frac{\log\log y}{\ell}
+  = O(1),
+\]
+since $\sum_r (r\log r)^{-1} < \infty$ and $\ell \asymp \log X$. By contrast, Mertens' theorem gives $\sum_{3 \le r \le y} \frac{1}{r} = \log\log y + O(1) \to \infty$. By Markov's inequality, for all but an $O((\log\log y)^{-1}) = o(1)$ fraction of shifts $h \in D$ we have $\sum_{3 \le r \le y,\, r \mid h} \frac{1}{r} \le \frac{1}{2}\sum_{3 \le r \le y} \frac{1}{r}$, on which~\eqref{eq:prod-decay} is $\ll \exp(-\sum_{3 \le r \le y} 1/r) = o(1)$. Bounding the $o(1)$ exceptional fraction of $h \in D$ trivially by $1$ yields~\eqref{eq:small-prime-balance}.
+\end{proof}
+
+\begin{remark}[Conductor divisibility on binary bands and literature scope]
+For any squarefree odd integer $Q \ge 3$, any fixed $e \ge 1$, and any interval $B'$ of consecutive integers $f > e$, setting $d_p := \ord_p(2)$ and splitting primes $p \mid Q$ at a threshold $U \ge 1$ gives (using $\prod_{p \mid Q,\, d_p = d} p \mid (2^d - 1)$, hence $\sum_{p \mid Q,\, d_p = d}\log p \le \log(2^d - 1) < d\log 2$)
+\[
+  \E_{f \in B'}\log\gcd(Q, 2^f - 2^e)
+  \le \sum_{d \le U} \frac{1}{d}\sum_{\substack{p \mid Q \\ d_p = d}} \log p
+    + \frac{\log Q}{U} + \frac{\log Q}{|B'|}
+  \le U\log 2 + \frac{\log Q}{U} + \frac{\log Q}{|B'|},
+\]
+which optimizes at $U = \lceil\sqrt{\log Q}\rceil$ to $O(\sqrt{\log Q}) + (\log Q)/|B'|$. However, for the actual cross-band set $D$ ($\min D \asymp X^{1/4}$, $|D| \asymp (\log X)^2$), existing integer Chowla theorems do not yield cancellation on $D$: Tao's logarithmic two-point theorem~\cite{Tao16} applies to fixed affine shifts, Helfgott--Radziwi\l\l~\cite{HR21} treat the fixed shift $h = 1$, and Matom\"aki--Radziwi\l\l--Tao~\cite{MRT15} average over dense shift intervals $[1, H]$ (restricting an average bound over $[1, \sqrt{X}]$ to the sparse subset $D$ of density $\asymp (\log X)^2/\sqrt{X}$ loses a factor of $\sqrt{X}/(\log X)^2$).
+\end{remark}
+
+%======================================================================
+\section{Exact Moments and Minor-Arc Near-Maximizer of \texorpdfstring{$S_D$}{SD}: Proof of Theorem~\ref{thm:exp-sum}}\label{sec:exp-sum}
+%======================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:exp-sum}]
+\emph{Part \textup{(a)}.} Write $h = 2^f - 2^e$ with $1 \le e \le k < f \le k + \ell$. First, all $k\ell$ shifts in $D$ are distinct: if $2^{f_1} - 2^{e_1} = 2^{f_2} - 2^{e_2}$, reducing modulo $2^{k+1}$ gives $2^{e_1} \equiv 2^{e_2} \pmod{2^{k+1}}$, which forces $e_1 = e_2$ (since $2 \le 2^{e_i} \le 2^k < 2^{k+1}$) and hence $f_1 = f_2$. By Parseval's identity, $\int_{\R/\Z} |S_D(\alpha)|^2\,d\alpha = |D| = k\ell$.
+
+For the fourth moment, $\int_{\R/\Z} |S_D(\alpha)|^4\,d\alpha$ counts quadruples $((e_1, f_1), (e_2, f_2), (e_3, f_3), (e_4, f_4))$ satisfying
+\begin{equation}\label{eq:energy-eq}
+  (2^{f_1} - 2^{e_1}) + (2^{f_2} - 2^{e_2}) = (2^{f_3} - 2^{e_3}) + (2^{f_4} - 2^{e_4}).
+\end{equation}
+Because every $f_i \ge k + 1$, reducing~\eqref{eq:energy-eq} modulo $2^{k+1}$ gives
+\[
+  2^{e_1} + 2^{e_2} \equiv 2^{e_3} + 2^{e_4} \pmod{2^{k+1}}.
+\]
+Now $4 \le 2^{e_i} + 2^{e_j} \le 2^k + 2^k = 2^{k+1}$, so both sides lie in the closed interval $[4, 2^{k+1}]$ of length $2^{k+1} - 4 < 2^{k+1}$. Two integers in an interval of length $< 2^{k+1}$ that are congruent modulo $2^{k+1}$ must be equal, so $2^{e_1} + 2^{e_2} = 2^{e_3} + 2^{e_4}$ holds as an \emph{exact identity of integers}. By uniqueness of base-$2$ representations (covering both $e_1 = e_2$, where the sum is $2^{e_1+1}$, and $e_1 \ne e_2$, where the sum has two distinct binary digits), the unordered pair $\{e_1, e_2\}$ equals $\{e_3, e_4\}$. Canceling $2^{e_1} + 2^{e_2} = 2^{e_3} + 2^{e_4}$ from~\eqref{eq:energy-eq} leaves $2^{f_1} + 2^{f_2} = 2^{f_3} + 2^{f_4}$, which by the same uniqueness forces $\{f_1, f_2\} = \{f_3, f_4\}$. For a set of $m$ elements, the number of quadruples with $\{a_1, a_2\} = \{a_3, a_4\}$ is $m$ (diagonal $a_1 = a_2$) plus $2m(m - 1)$ (off-diagonal $a_1 \ne a_2$), totaling $2m^2 - m$. Multiplying the independent counts for $e \in \{1, \dots, k\}$ and $f \in \{k + 1, \dots, k + \ell\}$ proves~\eqref{eq:sd-moments}.
+
+\emph{Part \textup{(b)}.} Let $m := \lfloor\sqrt{k}\rfloor$ and set $\alpha_* := 2^{-m} \bmod 1$. For large $X$, the denominator $2^m = 2^{\lfloor\sqrt{k}\rfloor}$ grows faster than every fixed power of $\log X$ (since $k \sim \frac{1}{4}\log_2 X$, so $\log(2^m) \asymp \sqrt{\log X}$). For any reduced fraction $a/q$ with $1 \le q \le Q_0 = (\log X)^A$, since $2^m > Q_0$ we have $\alpha_* \not\equiv a/q \pmod 1$ and hence
+\[
+  \left\|\alpha_* - \frac{a}{q}\right\|_{\R/\Z}
+  \ge \frac{1}{q \cdot 2^m} \ge \frac{1}{Q_0 \cdot 2^m}
+  = \exp\bigl(-O(\sqrt{\log X})\bigr) \gg \frac{W_0}{X}.
+\]
+Thus $\alpha_* \in \mathfrak{m}$ for all sufficiently large $X$. Factoring $S_D(\alpha_*) = \bigl(\sum_{e=1}^k e(-2^{e-m})\bigr)\bigl(\sum_{f=k+1}^L e(2^{f-m})\bigr)$, every high-band term $f \ge k + 1 > m$ satisfies $2^{f - m} \in \Z$ and equals $1$, so the $f$-sum equals $\ell$ exactly. In the $e$-sum, every $m \le e \le k$ contributes $1$, while the $m - 1$ remaining terms $1 \le e \le m - 1$ have modulus $1$. By the triangle inequality,
+\[
+  |S_D(\alpha_*)| \ge \bigl((k - m + 1) - (m - 1)\bigr)\ell = \left(1 - \frac{2(m - 1)}{k}\right) K > \left(1 - \frac{2\lfloor\sqrt{k}\rfloor}{k}\right) K,
+\]
+proving~\eqref{eq:minor-peak}. (Note that $\alpha_*$ is a dyadic near-maximizer, not the exact supremum: at $\alpha = 2 W_0 / X \in \mathfrak{m}$, every $h \in D$ satisfies $\alpha h \le 2W_0 / \sqrt{X} = o(1)$, giving $|S_D(\alpha)| = K - O(K W_0/\sqrt{X})$.) Finally, the Lebesgue measure of $\mathfrak{M}$ on $\R/\Z$ is at most $\sum_{q \le Q_0} \phi(q) \cdot \frac{2 W_0}{X} \le \frac{2 Q_0^2 W_0}{X} = (\log X)^{O(1)}/X$, so $|S_D(\alpha)| \le K = O((\log X)^2)$ gives $\int_{\mathfrak{M}}|S_D|^2 \le K^2 |\mathfrak{M}| = o(K)$ and $\int_{\mathfrak{M}}|S_D|^4 \le K^4 |\mathfrak{M}| = o(K^2)$, showing that $\mathfrak{m}$ retains $1 - o(1)$ of both moments.
+\end{proof}
+
+%======================================================================
+\section{Structural Obstructions and Small-\texorpdfstring{$X$}{X} Integer Laboratory}\label{sec:obstructions}
+%======================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:obstructions}]
+\emph{(O1) Pretentious $2$-adic correlation.} Let $1 \le e < f$ and $h = 2^f - 2^e = 2^e m$ where $m := 2^{f - e} - 1$ is odd (so $v_2(h) = e$). Partition positive integers $n$ by their $2$-adic valuation $s = v_2(n)$:
+\begin{itemize}[leftmargin=2em]
+  \item \emph{Case $s < e$ (density $1 - 2^{-e}$):} Write $n = 2^s u$ ($u$ odd). Then $n + h = 2^s(u + 2^{e - s} m)$ has the exact same valuation $v_2(n + h) = s$.
+  \begin{itemize}[leftmargin=1.5em]
+    \item If $s \le e - 2$ (density $1 - 2^{-(e-1)}$): $2^{e-s} \equiv 0 \pmod 4$, so $\mathrm{odd}(n + h) \equiv u \pmod 4$, giving $g(n)g(n + h) = +1$ identically.
+    \item If $s = e - 1$ (density $2^{-e}$): $2^{e-s} = 2$, so $\mathrm{odd}(n + h) \equiv u + 2 \pmod 4$, flipping $\chi_4$ and giving $g(n)g(n + h) = -1$ identically.
+  \end{itemize}
+  \item \emph{Case $s = e$ (density $2^{-(e+1)}$):} Write $n = 2^e u$ ($u$ odd). Then $n + h = 2^e(u + m)$ where $u + m$ is even, so $v_2(n + h) = e + t$ with $t = v_2(u + m) \ge 1$. For each $t \ge 1$, the odd integers $u$ with $v_2(u + m) = t$ satisfy $u + m = 2^t w$ ($w$ odd), so $u = 2^t w - m$ is constant modulo $4$ while $\chi_4(w)$ takes $+1$ and $-1$ with equal density $1/2$ (for $t = 1$, $u = 2w - m \equiv 2 - m \pmod 4$ is constant modulo $4$ because $w$ is odd; for $t \ge 2$, $u \equiv -m \pmod 4$). Hence the entire $s = e$ slice has exact mean $0$.
+  \item \emph{Case $s > e$ (density $2^{-(e+1)}$):} Write $n = 2^s u$ ($u$ odd). Then $v_2(n + h) = e$ and $\mathrm{odd}(n + h) = 2^{s-e} u + m$ is constant modulo $4$ ($2 + m \pmod 4$ for $s = e + 1$; $m \pmod 4$ for $s \ge e + 2$) while $\chi_4(u)$ takes $+1$ and $-1$ equally often, giving mean $0$.
+\end{itemize}
+Summing all slices yields the exact limit (for every $1 \le e < f$, including $f = e + 1$):
+\[
+  \bigl(1 - 2^{-(e-1)}\bigr)(+1) + 2^{-e}(-1) + 0 + 0 = 1 - \frac{3}{2^e},
+\]
+proving~\eqref{eq:pretentious-corr}.
+
+\emph{(O2) Fixed-precision residue obstruction.} By Dirichlet's theorem on primes in arithmetic progressions, there exist infinitely many primes $p \equiv 1 \pmod M$. For any $a \ge 1$ with $\gcd(a, M) = 1$, choosing two distinct primes $r, s \equiv 1 \pmod M$ not dividing $a$ yields $ar \equiv ar^2 \equiv ars \equiv a \pmod M$, whereas $\lambda(ar) = -\lambda(a)$ and $\lambda(ar^2) = \lambda(ars) = +\lambda(a)$ (and choosing a prime representative $a \ge 1$ in the given unit class modulo $M$ ensures $a$ is squarefree, giving $\mu(ar) = -\mu(ars) = +1$). This rules out any fixed-modulus CRT, fixed-conductor character, or fixed finite-precision $2$-adic formula for $\lambda$ or $\mu$.
+
+\emph{(O3) Three-bin and Rosser sign-flip obstructions.} For $(D, \alpha, n, j) \in \{(608, 252, 120, 185),\, (608, 250.1, 120, 185),\, (600, 500, 130, 176)\}$ (scaled by $10^3$), the vector $x = (140, 140, 140, 1, \dots, 1)$ ($j$ ones) has total sum $T = 420 + j$ and satisfies the Rosser lower-support constraints $2x_0 < D$ and $\sum_{r < i} x_r + 3x_i < D$ for every odd index $i$. Consider \emph{any} assignment of its coordinates to three bins with loads $(a, b, c)$ satisfying $a + b + c = T$ and $a \le n$. Since $a \le n < 140$, none of the three $140$-factors can enter bin $a$, so all three lie in bins $b$ and $c$. Thus either:
+\begin{itemize}[leftmargin=2em]
+  \item $c \ge 280$, in which case $2n + b + 2c = 2n + (T - a) + c \ge n + T + 280 > 1000$, violating the second inequality of~\eqref{eq:three-bin}; or
+  \item $b \ge 280$, in which case $n + a + 5b + 2c + \alpha\kappa \ge 2(a + b + c) + 3b + \alpha\kappa = 2T + 3b + \alpha\kappa > 2000$ (since $n \ge a$), violating the third inequality of~\eqref{eq:three-bin}!
+\end{itemize}
+Hence no three-bin assignment succeeds for $x$. For the Rosser sign-flip witness, take $n = 231 = 3 \cdot 7 \cdot 11$, cutoff $z = 12$, and level $D = 5000$ (with empty-subset weight $+1$). The full Rosser lower support $\{y \subseteq (11, 7, 3) : y = \emptyset \text{ or } (y_0^2 < 5000 \text{ and } \prod_{r<i} y_r \cdot y_i^3 < 5000 \text{ for odd } i)\}$ contains all $8$ subsets of $(11, 7, 3)$ and has alternating sum $\sum (-1)^{|y|} = 0 \le \ind_{P^-(231) \ge 12} = 0$; however, restricting the child branch beneath $(11, 7)$ to residual level $5$ drops $(11, 7, 3)$ (since $3^2 = 9 > 5$) and flips the alternating sum to $+1 > 0$, violating pointwise lower-sieve admissibility at $n = 231$.
+
+\emph{(O4) Exact rough-factor covariance gap.} On uniform pairs $(h, p) \in D \times (\mathcal{P} \cap [X, 2X))$, setting $A := \lambda_y(p + h)$ and $B := (-1)^{\Omega_{>y}(p + h)}$ gives $\lambda(p + h) = A B$. Since $|B| = 1$ and Theorem~\ref{thm:small-prime-balance} implies $|\E[A]| \le \E[|A|] = o(1)$, we obtain $\E[AB] = \Cov(A, B) + \E[A]\E[B] = \Cov(A, B) + o(1)$.
+\end{proof}
+
+\subsection*{Exact small-\texorpdfstring{$X$}{X} integer Liouville laboratory}
+Table~\ref{tab:lab} records exact sieve values of the prime-endpoint sum $\Sigma_{\mathrm{P}}(X) := \sum_{h \in D}\sum_{p \in [X, 2X)} \lambda(p + h)$ and dyadic correlation $\Sigma_{\mathrm{L}}(X) := \sum_{h \in D}\sum_{n \in [X, 2X)} \lambda(n)\lambda(n + h)$ over $\Z$ (reproduced at $X = 2^{14}, 2^{16}$ in \texttt{verify\_paper\_E.py}, Suite~6). All four observed normalized magnitudes $|\Sigma_{\mathrm{P}}(X)| / (|D|\pi_X)$ and $|\Sigma_{\mathrm{L}}(X)| / (|D| X)$ are small (under $0.007$), whereas the $2$-adic pretentious function $g$ of Theorem~\ref{thm:obstructions}(O1) produces large positive correlation $1 - 3\cdot 2^{-e} \to 1$ for large $e$ (with exact value $-1/2$ at $e = 1$).
+
+\begin{table}[ht]
+\centering
+\caption{Exact integer cross-band Liouville sums over $D = \{2^f - 2^e : 1 \le e \le k < f \le L\}$.}
+\label{tab:lab}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$X$ & $|D|$ & $\pi([X, 2X))$ & $\Sigma_{\mathrm{P}}(X)$ & $\Sigma_{\mathrm{L}}(X)$ & $\Sigma_{\mathrm{P}}(X)/(|D|\pi_X)$ \\
+\midrule
+$2^{14}$ & $12$ & $1{,}612$ & $-54$ & $-2$ & $-0.00279$ \\
+$2^{16}$ & $16$ & $5{,}709$ & $-592$ & $+186$ & $-0.00648$ \\
+$2^{18}$ & $20$ & $20{,}390$ & $-1{,}556$ & $-2{,}212$ & $-0.00382$ \\
+$2^{20}$ & $25$ & $73{,}586$ & $-4{,}320$ & $-6{,}662$ & $-0.00235$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{Certificates, Lean~4 Formalization, Python Verification, and Disclosure}\label{sec:verification}
+%======================================================================
+
+\subsection*{Three independent verification layers}
+To separate unconditionally machine-checked arithmetic certificates, exact algebraic identities, and finite witnesses from the imported analytic distribution theorems~\cite{Lic21, Lic23, FG86}, the accompanying repository provides:
+\begin{enumerate}[label=\textup{(\Roman*)}]
+  \item \textbf{Bundled Round~19 arithmetic certificate archive (\texttt{certificates/}):} contains \texttt{layers.json}, \texttt{raw\_roots.json}, \texttt{switched.json}, \texttt{proof\_cells.json}, \texttt{candidate\_tables.json}, \texttt{engines\_exact.json}, \texttt{settings.json}, and the optional deep Node.js witness replayers \texttt{verify\_switch.cjs} and \texttt{verify\_witnesses.cjs}.
+  \item \textbf{Zero-\texttt{sorry} Lean~4 library (\texttt{lean/IntegerRough}, $26$ theorems, Lean~4.36.0, no external dependencies):} universally quantified structural theorems and kernel-\texttt{decide} witnesses (zero \texttt{native\_decide}, zero custom axioms, verified by \texttt{lake build} and \texttt{lake env lean AxiomCheck.lean}), covering:
+  \begin{itemize}[leftmargin=1.8em]
+    \item \texttt{RoughArithmetic.lean} ($12$ theorems): exact roughness margin comparisons ($0.30029453 > 0.30024412 > 0.3000 > 2/7 > 1/4$, with $0.29390292 - 2/7 > 0.00818$), four-factor product lower bound and $4 \cdot 0.30024412 > 1$ (certifying that any $n \le 2X$ with $P^-(n) > X^{0.30024412}$ satisfies $\Omega(n) \le 3$ for large $X$), exact $3 \times 1{,}052 = 3{,}156$ outer-cell count, $\operatorname{atanh}$ tail denominator identity $(v+1)^2 - (v-1)^2 = 4v > 0$, exact three-bin obstruction inequalities at $D = 608, 600$ (with $\kappa = 7/32$), and exact Rosser sign-flip witness at $(11, 7, 3)$ and $D = 5000$;
+    \item \texttt{BinaryShifts.lean} ($14$ theorems): exact shift evenness, $\min D = 2^k$, shift distinctness ($1 \le e_i \le k < f_i$ and $2^{f_1} - 2^{e_1} = 2^{f_2} - 2^{e_2} \implies e_1 = e_2 \land f_1 = f_2$), uniqueness of sums of two powers of $2$, full cross-band $L^4$ additive-energy reduction (\texttt{binary\_crossband\_l4\_reduction}), quadruple count $2m^2 - m$, binary order lower bound ($d \ge 1$ and $r \mid (2^d - 1) \implies r + 1 \le 2^d$), exact prime-endpoint local mean identity and positivity, minor-arc triangle-inequality arithmetic, pretentious correlation identity $1 - 3\cdot 2^{-e}$ ($e \ge 2$), and finite-precision residue congruences.
+  \end{itemize}
+  \item \textbf{Standalone Python~3 verification suite (\texttt{verify\_paper\_E.py}, standard library only):} $6$ independent suites verifying (1)~exact rational $\operatorname{atanh}$ quadrature of Theorem~\ref{thm:rough}, (2)~all $3{,}156$ outer cells and witness coverage, (3)~three-bin and Rosser sign-flip obstructions, (4)~local prime-endpoint means, $\ord_r(2) \ge \log_2(r+1)$ for all $167$ odd primes $r \le 1000$, exact $L^2/L^4$ moments, and dyadic minor-arc near-maximizer, (5)~pretentious correlation $1 - 3\cdot 2^{-e}$ ($e = 1..6$) and finite-precision residue witnesses, and (6)~small-$X$ integer Liouville sums at $X = 2^{14}, 2^{16}$.
+\end{enumerate}
+
+\subsection*{AI-assistance and authorship disclosure}
+This manuscript is shared openly as an AI-assisted mathematical research draft. The research direction, problem selection, iterative steering, and verification pipeline were orchestrated by the repository maintainer (\texttt{l-tinuviel}, outside professional academic mathematics), while the sieve optimization search, certificate generation, adversarial referee auditing, LaTeX drafting, and Lean~4 / Python verification code were generated with large-language-model agents. Every theorem in \texttt{lean/IntegerRough} is unconditionally machine-verified by the Lean~4 kernel with zero \texttt{sorry} and zero custom axioms, and all $3{,}156$ outer sieve cells and rational quadrature margins are independently verified by \texttt{verify\_paper\_E.py}; however, these scripts do \emph{not} formalize the imported analytic prime-distribution theorems of Lichtman~\cite{Lic21, Lic23}, Fouvry--Grupp~\cite{FG86}, or Siegel--Walfisz, nor have the analytic sieve arguments been line-by-line verified by a human specialist (automated adversarial referee auditing caught $14$ findings, all addressed prior to release). Independent review, critique, and further formalization by analytic number theorists are warmly welcomed.
+
+%======================================================================
+\begin{thebibliography}{99}
+%======================================================================
+
+\bibitem{BFI86}
+E.~Bombieri, J.~B.~Friedlander, and H.~Iwaniec,
+\emph{Primes in arithmetic progressions to large moduli},
+Acta Math.\ \textbf{156} (1986), no.~3--4, 203--251.
+
+\bibitem{FG86}
+\'E.~Fouvry and F.~Grupp,
+\emph{On the switching principle in sieve theory},
+J.\ Reine Angew.\ Math.\ \textbf{370} (1986), 101--126.
+
+\bibitem{HR21}
+H.~A.~Helfgott and M.~Radziwi\l\l,
+\emph{Expansion, divisibility and parity},
+preprint (2021), arXiv:2103.06853.
+
+\bibitem{Iwa80}
+H.~Iwaniec,
+\emph{A new form of the error term in the linear sieve},
+Acta Arith.\ \textbf{37} (1980), no.~1, 307--320.
+
+\bibitem{Lic21}
+J.~D.~Lichtman,
+\emph{A modification of the linear sieve, and the count of twin primes},
+Algebra \& Number Theory, to appear; arXiv:2109.02851.
+
+\bibitem{Lic23}
+J.~D.~Lichtman,
+\emph{Primes in arithmetic progressions to large moduli, and Goldbach beyond the square-root barrier},
+preprint (2023), arXiv:2309.08522.
+
+\bibitem{MRT15}
+K.~Matom\"aki, M.~Radziwi\l\l, and T.~Tao,
+\emph{An averaged form of Chowla's conjecture},
+Algebra \& Number Theory \textbf{9} (2015), no.~9, 2167--2196; arXiv:1503.05121.
+
+\bibitem{Tao16}
+T.~Tao,
+\emph{The logarithmically averaged Chowla and Elliott conjectures for two-point correlations},
+Forum Math.\ Pi \textbf{4} (2016), e8, 36~pp.; arXiv:1509.05422.
+
+\bibitem{Wu04}
+J.~Wu,
+\emph{Chen's double sieve, Goldbach's conjecture and the twin prime problem},
+Acta Arith.\ \textbf{114} (2004), no.~3, 215--273.
+
+\end{thebibliography}
+
+\end{document}
